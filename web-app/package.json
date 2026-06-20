@@ -1,0 +1,34 @@
+{
+  "name": "dual-compare-annotator",
+  "version": "1.0.0",
+  "description": "双图对比标记助手 — Image Comparison & Annotation Tool (Dual Compare Annotator)",
+  "main": "index.html",
+  "author": "DualCompare",
+  "license": "MIT",
+  "keywords": [
+    "image-comparison",
+    "annotation",
+    "compare",
+    "android",
+    "capacitor"
+  ],
+  "scripts": {
+    "dev": "npx serve . -p 3000",
+    "test": "echo 'Open http://localhost:3000 in browser'",
+    "build:android": "npx cap sync android && cd android && gradlew assembleRelease",
+    "build:android:debug": "npx cap sync android && cd android && gradlew assembleDebug",
+    "build:android:bundle": "npx cap sync android && cd android && gradlew bundleRelease",
+    "open:android": "npx cap open android",
+    "init:android": "npx cap add android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/filesystem": "^6.0.0",
+    "@capacitor/share": "^6.0.0"
+  },
+  "devDependencies": {
+    "serve": "^14.2.0"
+  }
+}

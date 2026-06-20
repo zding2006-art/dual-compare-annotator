@@ -1,0 +1,28 @@
+{
+  "appId": "com.dualcompare.annotator",
+  "appName": "双图对比标记助手",
+  "version": "1.0.0",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#F8FAFC",
+    "minSdkVersion": 24,
+    "targetSdkVersion": 34
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 2000,
+      "launchAutoHide": true,
+      "backgroundColor": "#0F172A",
+      "androidScaleType": "CENTER_CROP"
+    },
+    "Keyboard": {
+      "resize": "body"
+    }
+  }
+}

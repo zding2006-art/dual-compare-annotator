@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F8FAFC">
+<title>双图对比标记助手</title>
+<style>
+/* ========== CSS 变量 ========== */
+:root {
+  --color-bg: #F8FAFC;
+  --color-white: #FFFFFF;
+  --color-dark: #0F172A;
+  --color-text-primary: #0F172A;
+  --color-text-secondary: #64748B;
+  --color-text-muted: #94A3B8;
+  --color-text-hint: #CBD5E1;
+  --color-border: #E2E8F0;
+  --color-icon-bg: #E8ECF1;
+  --color-red: #DC2626;
+  --color-blue: #0369A1;
+  --color-green: #16A34A;
+  --color-yellow: #EAB308;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+}
+
+/* ========== 全局重置 ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: #E2E8F0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ========== 手机容器 ========== */
+.app-container {
+  width: 100%;
+  max-width: 390px;
+  min-height: 100vh;
+  background: var(--color-bg);
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* ========== 状态栏 ========== */
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  padding-top: 12px;
+}
+.status-bar .time { font-size: 15px; font-weight: 700; color: #020617; }
+.status-icons { display: flex; align-items: center; gap: 6px; }
+.battery { width: 26px; height: 12px; border: 1.5px solid #020617; border-radius: 3px; position: relative; }
+.battery-fill { position: absolute; left: 2px; top: 2px; width: 18px; height: 7px; background: #020617; border-radius: 1px; }
+
+/* ========== 滚动区 ========== */
+.scroll-area {
+  padding: 0 16px 24px;
+}
+
+/* ========== 头部 ========== */
+.header { padding-top: 4px; }
+.header-row { display: flex; justify-content: space-between; align-items: flex-start; }
+.header-left { flex: 1; }
+.app-name { font-size: 24px; font-weight: 700; color: var(--color-text-primary); line-height: 1.3; }
+.app-desc { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; }
+
+/* 语言切换 */
+.lang-switcher {
+  display: flex;
+  gap: 2px;
+  background: var(--color-white);
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  padding: 2px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.lang-btn {
+  width: 28px; height: 26px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+  padding: 0;
+}
+.lang-btn.active {
+  background: var(--color-dark);
+  color: #fff;
+}
+
+/* ========== 输入卡片 ========== */
+.input-card {
+  margin-top: 18px;
+  padding: 14px;
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+}
+.input-label { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 8px; }
+.input-field {
+  padding: 12px;
+  background: var(--color-bg);
+  border-radius: var(--radius-sm);
+}
+.input-field input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  color: var(--color-text-primary);
+  font-family: inherit;
+}
+.input-field input::placeholder { color: var(--color-text-muted); }
+
+/* ========== 图片对比区 ========== */
+.compare-section { margin-top: 18px; }
+.compare-label { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 10px; }
+.compare-row {
+  display: flex;
+  gap: 8px;
+  height: 260px;
+  position: relative;
+}
+.image-frame {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--color-white);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-border);
+  cursor: pointer;
+  transition: border-color 0.2s;
+  position: relative;
+  padding: 10px 8px 8px;
+  overflow: hidden;
+}
+.image-frame .image-inner {
+  flex: 1;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.image-frame.selected { border-color: var(--color-blue); border-width: 3px; }
+.image-label-input {
+  width: 100%;
+  height: 20px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  background: var(--color-white);
+  border: none;
+  border-bottom: 1.5px dashed var(--color-border);
+  outline: none;
+  font-family: inherit;
+  text-align: center;
+  transition: border-color 0.2s;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 5;
+}
+.image-label-input:focus {
+  border-bottom-color: var(--color-blue);
+  border-bottom-style: solid;
+}
+.image-label-input::placeholder {
+  color: var(--color-text-muted);
+}
+.image-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+  transition: transform 0.15s ease-out;
+  will-change: transform;
+}
+/* 缩放控制条 */
+.image-zoom-bar {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(15, 23, 42, 0.7);
+  border-radius: 12px;
+  padding: 2px 6px;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.image-inner:hover .image-zoom-bar,
+.image-inner.zoomed .image-zoom-bar { opacity: 1; pointer-events: auto; }
+.image-zoom-btn {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.15);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  padding: 0;
+  transition: background 0.15s;
+}
+.image-zoom-btn:hover { background: rgba(255,255,255,0.3); }
+.image-zoom-btn:active { background: rgba(255,255,255,0.45); }
+.image-zoom-level {
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 600;
+  min-width: 36px;
+  text-align: center;
+  font-family: inherit;
+  cursor: default;
+  user-select: none;
+}
+/* 图片容器拖拽状态 */
+.image-inner.panning { cursor: grabbing; }
+.image-inner.pannable { cursor: grab; }
+.image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.image-placeholder svg { width: 40px; height: 40px; }
+.image-hint { font-size: 10px; color: var(--color-text-hint); }
+.image-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  background: rgba(0,0,0,0.5);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  z-index: 2;
+  line-height: 1;
+}
+
+/* ========== 标注画布覆盖层 ========== */
+.canvas-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  z-index: 5;
+}
+.canvas-overlay.active { display: block; }
+.annotation-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+.canvas-overlay.move-mode .annotation-canvas { cursor: grab; }
+.canvas-overlay.move-mode.dragging .annotation-canvas { cursor: grabbing; }
+/* Canvas 工具栏 */
+.canvas-toolbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px;
+  background: var(--color-dark);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  z-index: 6;
+}
+.canvas-toolbar-label { font-size: 12px; font-weight: 500; color: #fff; }
+.canvas-toolbar-actions { display: flex; gap: 8px; }
+.canvas-btn {
+  padding: 4px 12px;
+  font-size: 11px;
+  color: #fff;
+  background: rgba(255,255,255,0.15);
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+.canvas-btn-close { font-size: 16px; padding: 2px 8px; line-height: 1; }
+
+/* 文字标注输入 */
+.text-input-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  z-index: 6;
+}
+.text-input-overlay input {
+  flex: 1;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 14px;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  font-family: inherit;
+}
+.text-input-actions { display: flex; gap: 8px; }
+.text-input-actions .canvas-btn { color: var(--color-text-primary); background: var(--color-bg); border: 1px solid var(--color-border); }
+.text-input-actions .canvas-btn.primary { color: #fff; background: var(--color-dark); border: none; }
+
+/* ========== 工具栏 ========== */
+.tool-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px;
+  background: var(--color-white);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+.tool-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.tool-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  transition: all 0.2s;
+}
+.tool-btn.active { background: var(--color-dark); border-color: var(--color-dark); }
+.tool-btn svg { width: 18px; height: 18px; }
+.tool-label { font-size: 9px; font-weight: 500; color: var(--color-text-secondary); }
+.tool-label.active { color: var(--color-dark); font-weight: 600; }
+.tool-spacer { flex: 1; }
+
+/* 颜色组 */
+.color-group { display: flex; gap: 6px; }
+.color-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.color-dot.active {
+  border-color: var(--color-dark);
+  box-shadow: 0 0 0 4px rgba(15,23,42,0.12);
+}
+/* 白色圆点特殊处理：浅色背景上需要可见边框 */
+.color-dot.white-dot {
+  border: 2px solid #CBD5E1;
+}
+.color-dot.white-dot.active {
+  border-color: var(--color-dark);
+  border-width: 3px;
+}
+
+/* ========== 导出区 ========== */
+.export-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+.export-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: var(--color-dark);
+  border-radius: var(--radius-md);
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  font-family: inherit;
+  transition: opacity 0.2s;
+}
+.export-btn:active { opacity: 0.85; }
+.export-hint { font-size: 10px; color: var(--color-text-muted); text-align: center; }
+
+/* ========== Toast ========== */
+.toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.78);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.toast.show { opacity: 1; }
+
+/* ========== Loading ========== */
+.loading-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.35);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 998;
+}
+.loading-overlay.show { display: flex; }
+.loading-box {
+  background: #fff;
+  padding: 24px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-dark);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-size: 14px; color: var(--color-text-secondary); }
+
+/* ========== 隐藏文件输入 ========== */
+.hidden-input { display: none; }
+
+/* ========== 导出分辨率弹窗 ========== */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.45);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px 16px;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.modal-title { font-size: 16px; font-weight: 700; color: var(--color-text-primary); text-align: center; }
+.modal-options { display: flex; flex-direction: column; gap: 8px; }
+.modal-option {
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 2px solid var(--color-border);
+  background: var(--color-bg);
+  font-size: 14px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  text-align: center;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+.modal-option:active { border-color: var(--color-dark); }
+.modal-option.primary { background: var(--color-dark); color: #fff; border: none; }
+.modal-cancel {
+  padding: 10px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: center;
+  font-family: inherit;
+}
+
+/* ========== 导出预览弹窗 ========== */
+.preview-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 1001;
+  padding: 20px;
+}
+.preview-overlay.show { display: flex; }
+.preview-box {
+  background: #fff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 380px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+.preview-title { font-size: 15px; font-weight: 700; color: var(--color-text-primary); }
+.preview-close {
+  width: 28px; height: 28px;
+  border: none;
+  background: var(--color-bg);
+  border-radius: 50%;
+  font-size: 16px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+}
+.preview-body {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.preview-body img {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+}
+.preview-footer {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-border);
+}
+.preview-download {
+  flex: 1;
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  background: var(--color-dark);
+  color: #fff;
+}
+.preview-cancel {
+  padding: 12px 20px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  font-size: 14px;
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* ========== 响应式 ========== */
+@media (max-width: 390px) {
+  .app-container { max-width: 100%; }
+}
+@media (min-width: 768px) {
+  body { align-items: center; padding: 24px 0; }
+  .app-container { border-radius: 24px; box-shadow: 0 0 40px rgba(0,0,0,0.12); }
+}
+</style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+  <!-- 状态栏 -->
+  <div class="status-bar">
+    <span class="time">9:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12"><rect x="0" y="0" width="13" height="12" rx="2" fill="none" stroke="#020617" stroke-width="1.2"/><rect x="14" y="3" width="2" height="6" rx="0.5" fill="#020617"/><rect x="2" y="2" width="2.5" height="8" rx="0.5" fill="#020617"/><rect x="5.5" y="3.5" width="2.5" height="6.5" rx="0.5" fill="#020617"/><rect x="9" y="5.5" width="2.5" height="4.5" rx="0.5" fill="#020617"/></svg>
+      <div class="battery"><div class="battery-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- 滚动区 -->
+  <div class="scroll-area">
+    <!-- 头部 -->
+    <div class="header">
+      <div class="header-row">
+        <div class="header-left">
+          <div class="app-name" data-i18n="appName">双图对比标记助手</div>
+          <div class="app-desc" data-i18n="appDesc">上传两张图片进行对比标注</div>
+        </div>
+        <div class="lang-switcher" id="langSwitcher">
+          <button class="lang-btn" data-lang="zh" id="langZh">中</button>
+          <button class="lang-btn" data-lang="ja" id="langJa">日</button>
+          <button class="lang-btn" data-lang="en" id="langEn">EN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 对比说明 -->
+    <div class="input-card">
+      <div class="input-label" data-i18n="purposeLabel">对比说明</div>
+      <div class="input-field">
+        <input type="text" id="titleInput" data-i18n-placeholder="purposePlaceholder" placeholder="请输入对比目的/说明（必填）" maxlength="50">
+      </div>
+    </div>
+
+    <!-- 图片对比区 -->
+    <div class="compare-section">
+      <div class="compare-label" data-i18n="compareLabel">图片对比区</div>
+      <div class="compare-row" id="compareRow">
+        <!-- 左图 -->
+        <div class="image-frame" id="leftFrame" data-side="left">
+          <input type="text" class="image-label-input" id="leftLabelInput" placeholder="图片 A" maxlength="20" value="图片 A">
+          <div class="image-inner" id="leftInner">
+            <img id="leftImg" style="display:none">
+            <div class="image-placeholder" id="leftPlaceholder">
+              <svg viewBox="0 0 40 40"><rect fill="#E8ECF1" width="40" height="40" rx="20"/><path d="M20 4v14M13 11l7-7 7 7M5 20v6a3 3 0 003 3h24a3 3 0 003-3v-6" stroke="#94A3B8" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="image-hint" data-i18n="tapUpload">点击上传</span>
+            </div>
+            <div class="image-delete" id="leftDelete" style="display:none" data-side="left">×</div>
+            <div class="image-zoom-bar" id="leftZoomBar">
+              <button class="image-zoom-btn" data-side="left" data-action="zoom-out">−</button>
+              <span class="image-zoom-level" id="leftZoomLevel">100%</span>
+              <button class="image-zoom-btn" data-side="left" data-action="zoom-in">+</button>
+              <button class="image-zoom-btn" data-side="left" data-action="zoom-reset" title="重置">↺</button>
+            </div>
+          </div>
+        </div>
+        <!-- 右图 -->
+        <div class="image-frame" id="rightFrame" data-side="right">
+          <input type="text" class="image-label-input" id="rightLabelInput" placeholder="图片 B" maxlength="20" value="图片 B">
+          <div class="image-inner" id="rightInner">
+            <img id="rightImg" style="display:none">
+            <div class="image-placeholder" id="rightPlaceholder">
+              <svg viewBox="0 0 40 40"><rect fill="#E8ECF1" width="40" height="40" rx="20"/><path d="M20 4v14M13 11l7-7 7 7M5 20v6a3 3 0 003 3h24a3 3 0 003-3v-6" stroke="#94A3B8" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="image-hint" data-i18n="tapUpload">点击上传</span>
+            </div>
+            <div class="image-delete" id="rightDelete" style="display:none" data-side="right">×</div>
+            <div class="image-zoom-bar" id="rightZoomBar">
+              <button class="image-zoom-btn" data-side="right" data-action="zoom-out">−</button>
+              <span class="image-zoom-level" id="rightZoomLevel">100%</span>
+              <button class="image-zoom-btn" data-side="right" data-action="zoom-in">+</button>
+              <button class="image-zoom-btn" data-side="right" data-action="zoom-reset" title="重置">↺</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Canvas 覆盖层 -->
+        <div class="canvas-overlay" id="canvasOverlay">
+          <div class="canvas-toolbar" id="canvasToolbar">
+            <span class="canvas-toolbar-label" id="toolbarLabel" data-i18n="annotateMode">标注模式</span>
+            <div class="canvas-toolbar-actions">
+              <button class="canvas-btn" id="undoBtn" data-i18n="undo">撤销</button>
+              <button class="canvas-btn canvas-btn-close" id="closeToolBtn">×</button>
+            </div>
+          </div>
+          <canvas class="annotation-canvas" id="annotationCanvas"></canvas>
+          <div class="text-input-overlay" id="textInputOverlay" style="display:none">
+            <input type="text" id="textAnnotationInput" data-i18n-placeholder="enterText" placeholder="输入标注文字" maxlength="50">
+            <div class="text-input-actions">
+              <button class="canvas-btn" id="cancelTextBtn" data-i18n="cancel">取消</button>
+              <button class="canvas-btn primary" id="confirmTextBtn" data-i18n="confirm">确定</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工具栏 -->
+    <div class="tool-panel" id="toolPanel">
+      <div class="tool-group" data-tool="arrow">
+        <div class="tool-btn" id="arrowBtn">
+          <svg viewBox="0 0 18 18"><path d="M2 16L16 2M16 2H7M16 2v9" stroke="#94A3B8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="tool-label" id="arrowLabel" data-i18n="arrow">箭头</span>
+      </div>
+
+      <div class="tool-group" data-tool="circle">
+        <div class="tool-btn" id="circleBtn">
+          <svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.5" stroke="#94A3B8" stroke-width="2.5" fill="none"/></svg>
+        </div>
+        <span class="tool-label" id="circleLabel" data-i18n="circle">圆圈</span>
+      </div>
+
+      <div class="tool-group" data-tool="text">
+        <div class="tool-btn" id="textBtn">
+          <svg viewBox="0 0 18 18"><path d="M3 5h12M9 5v12M4 17h10" stroke="#94A3B8" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        </div>
+        <span class="tool-label" id="textLabel" data-i18n="textTool">文字</span>
+      </div>
+
+      <div class="tool-group" data-tool="move">
+        <div class="tool-btn" id="moveBtn">
+          <svg viewBox="0 0 18 18"><path d="M9 1v16M1 9h16M5 3l4-2 4 2M5 15l4 2 4-2M3 5l-2 4 2 4M15 5l2 4-2 4" stroke="#94A3B8" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="tool-label" id="moveLabel" data-i18n="moveTool">小手</span>
+      </div>
+
+      <div class="tool-spacer"></div>
+
+      <div class="color-group" id="colorGroup">
+        <div class="color-dot active" style="background:#DC2626" data-color="#DC2626"></div>
+        <div class="color-dot" style="background:#0369A1" data-color="#0369A1"></div>
+        <div class="color-dot" style="background:#16A34A" data-color="#16A34A"></div>
+        <div class="color-dot" style="background:#EAB308" data-color="#EAB308"></div>
+        <div class="color-dot white-dot" style="background:#FFFFFF" data-color="#FFFFFF"></div>
+        <div class="color-dot" style="background:#000000" data-color="#000000"></div>
+      </div>
+    </div>
+
+    <!-- 导出 -->
+    <div class="export-section">
+      <button class="export-btn" id="exportBtn" data-i18n="exportBtn">导出对比图片</button>
+      <div class="export-hint" data-i18n="exportHint">支持 JPG / PNG · A4 尺寸 · 可选分辨率</div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">生成中...</div>
+  </div>
+</div>
+
+<!-- 导出选项弹窗 -->
+<div class="modal-overlay" id="exportModal">
+  <div class="modal-box">
+    <div class="modal-title" data-i18n="exportSettings">导出设置</div>
+    <div class="modal-options">
+      <button class="modal-option" data-quality="1" data-scale="1"><span data-i18n="standard">标准清晰度</span> (750×1050)</button>
+      <button class="modal-option" data-quality="1" data-scale="2"><span data-i18n="hd">高清 ×2</span> (1500×2100)</button>
+      <button class="modal-option primary" data-quality="1" data-scale="4"><span data-i18n="ultraHd">超清 ×4</span> (3000×4200)</button>
+    </div>
+    <button class="modal-cancel" id="modalCancel" data-i18n="cancel">取消</button>
+  </div>
+</div>
+
+<!-- 导出预览弹窗 -->
+<div class="preview-overlay" id="previewModal">
+  <div class="preview-box">
+    <div class="preview-header">
+      <span class="preview-title" data-i18n="previewTitle">导出预览</span>
+      <button class="preview-close" id="previewClose">×</button>
+    </div>
+    <div class="preview-body" id="previewBody">
+      <img id="previewImg" alt="Preview">
+    </div>
+    <div class="preview-footer">
+      <button class="preview-cancel" id="previewCancelBtn" data-i18n="cancel">取消</button>
+      <button class="preview-download" id="previewDownloadBtn" data-i18n="download">下载保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 隐藏的文件输入 -->
+<input type="file" class="hidden-input" id="leftFileInput" accept="image/*">
+<input type="file" class="hidden-input" id="rightFileInput" accept="image/*">
+
+<script>
+(function() {
+  'use strict';
+
+  // ========== 状态 ==========
+  const state = {
+    title: '',
+    leftImage: null,    // dataURL
+    rightImage: null,
+    activeTool: '',     // 'arrow' | 'circle' | 'text' | ''
+    activeColor: '#DC2626',
+    annotations: [],
+    drawStart: null,
+    canvasWidth: 0,
+    canvasHeight: 0,
+    currentFileSide: 'left',
+    // 拖动模式
+    movingIndex: -1,         // 正在被拖动的标注索引，-1 表示不在拖动
+    movingOffsetX: 0,        // 触摸点相对于标注锚点的 X 偏移
+    movingOffsetY: 0,        // 触摸点相对于标注锚点的 Y 偏移
+    selectedIndex: -1,       // 当前选中的标注（高亮显示）
+    // 图片缩放/平移
+    leftZoom: 1.0,           // 左图缩放比例
+    leftPanX: 0, leftPanY: 0, // 左图平移偏移
+    rightZoom: 1.0,
+    rightPanX: 0, rightPanY: 0,
+    panningSide: '',         // 当前正在拖拽平移的图片侧 'left'/'right'/''
+    panStartX: 0, panStartY: 0
+  };
+
+  // ========== DOM 缓存 ==========
+  const $ = (s) => document.querySelector(s);
+  const dom = {
+    leftFrame: $('#leftFrame'),
+    rightFrame: $('#rightFrame'),
+    leftImg: $('#leftImg'),
+    rightImg: $('#rightImg'),
+    leftPlaceholder: $('#leftPlaceholder'),
+    rightPlaceholder: $('#rightPlaceholder'),
+    leftDelete: $('#leftDelete'),
+    rightDelete: $('#rightDelete'),
+    leftLabelInput: $('#leftLabelInput'),
+    rightLabelInput: $('#rightLabelInput'),
+    leftFileInput: $('#leftFileInput'),
+    rightFileInput: $('#rightFileInput'),
+    canvasOverlay: $('#canvasOverlay'),
+    canvasToolbar: $('#canvasToolbar'),
+    toolbarLabel: $('#toolbarLabel'),
+    annotationCanvas: $('#annotationCanvas'),
+    textInputOverlay: $('#textInputOverlay'),
+    textAnnotationInput: $('#textAnnotationInput'),
+    undoBtn: $('#undoBtn'),
+    closeToolBtn: $('#closeToolBtn'),
+    cancelTextBtn: $('#cancelTextBtn'),
+    confirmTextBtn: $('#confirmTextBtn'),
+    titleInput: $('#titleInput'),
+    exportBtn: $('#exportBtn'),
+    exportModal: $('#exportModal'),
+    modalCancel: $('#modalCancel'),
+    previewModal: $('#previewModal'),
+    previewBody: $('#previewBody'),
+    previewImg: $('#previewImg'),
+    previewClose: $('#previewClose'),
+    previewCancelBtn: $('#previewCancelBtn'),
+    previewDownloadBtn: $('#previewDownloadBtn'),
+    toast: $('#toast'),
+    loadingOverlay: $('#loadingOverlay'),
+    loadingText: $('#loadingText'),
+    compareRow: $('#compareRow'),
+    toolPanel: $('#toolPanel'),
+    colorGroup: $('#colorGroup'),
+    arrowBtn: $('#arrowBtn'),
+    circleBtn: $('#circleBtn'),
+    textBtn: $('#textBtn'),
+    moveBtn: $('#moveBtn'),
+    arrowLabel: $('#arrowLabel'),
+    circleLabel: $('#circleLabel'),
+    textLabel: $('#textLabel'),
+    moveLabel: $('#moveLabel'),
+    leftInner: $('#leftInner'),
+    rightInner: $('#rightInner'),
+    leftZoomBar: $('#leftZoomBar'),
+    rightZoomBar: $('#rightZoomBar'),
+    leftZoomLevel: $('#leftZoomLevel'),
+    rightZoomLevel: $('#rightZoomLevel'),
+    langZh: $('#langZh'),
+    langJa: $('#langJa'),
+    langEn: $('#langEn')
+  };
+
+  const canvas = dom.annotationCanvas;
+  let ctx = null;
+
+  // ========== 国际化 (i18n) ==========
+  const I18N = {
+    zh: {
+      appName: '双图对比标记助手',
+      appDesc: '上传两张图片进行对比标注',
+      purposeLabel: '对比说明',
+      purposePlaceholder: '请输入对比目的/说明（必填）',
+      compareLabel: '图片对比区',
+      tapUpload: '点击上传',
+      annotateMode: '标注模式',
+      undo: '撤销',
+      annotateArrow: '箭头标注',
+      annotateCircle: '圆圈标注',
+      annotateText: '文字标注',
+      annotateMove: '移动/选择',
+      selectMove: '选择/移动标注',
+      enterText: '输入标注文字',
+      cancel: '取消',
+      confirm: '确定',
+      arrow: '箭头',
+      circle: '圆圈',
+      textTool: '文字',
+      moveTool: '小手',
+      exportBtn: '导出对比图片',
+      exportHint: '支持 JPG / PNG · A4 尺寸 · 可选分辨率',
+      exportSettings: '导出设置',
+      standard: '标准清晰度',
+      hd: '高清 ×2',
+      ultraHd: '超清 ×4',
+      previewTitle: '导出预览',
+      download: '下载保存',
+      loading: '生成中...',
+      processing: '处理中...',
+      noImage: '请先上传图片',
+      exportDone: '导出完成，图片已下载',
+      saved: '已保存',
+    },
+    ja: {
+      appName: '画像比較アノテーション',
+      appDesc: '2枚の画像をアップロードして比較マーク',
+      purposeLabel: '比較の目的',
+      purposePlaceholder: '比較目的/説明を入力（必須）',
+      compareLabel: '画像比較エリア',
+      tapUpload: 'タップしてアップロード',
+      annotateMode: '注釈モード',
+      undo: '元に戻す',
+      annotateArrow: '矢印注釈',
+      annotateCircle: '円形注釈',
+      annotateText: 'テキスト注釈',
+      annotateMove: '移動/選択',
+      selectMove: '選択/移動注釈',
+      enterText: '注釈テキストを入力',
+      cancel: 'キャンセル',
+      confirm: '確定',
+      arrow: '矢印',
+      circle: '円',
+      textTool: '文字',
+      moveTool: '移動',
+      exportBtn: '比較画像をエクスポート',
+      exportHint: 'JPG / PNG · A4サイズ · 解像度選択可',
+      exportSettings: 'エクスポート設定',
+      standard: '標準品質',
+      hd: '高精細 ×2',
+      ultraHd: '超高精細 ×4',
+      previewTitle: 'プレビュー',
+      download: 'ダウンロード保存',
+      loading: '生成中...',
+      processing: '処理中...',
+      noImage: '先に画像をアップロードしてください',
+      exportDone: 'エクスポート完了、画像をダウンロードしました',
+      saved: '保存しました',
+    },
+    en: {
+      appName: 'Image Compare & Annotate',
+      appDesc: 'Upload two images for side-by-side comparison',
+      purposeLabel: 'Comparison Purpose',
+      purposePlaceholder: 'Enter comparison purpose / description (required)',
+      compareLabel: 'Image Comparison Area',
+      tapUpload: 'Tap to upload',
+      annotateMode: 'Annotation Mode',
+      undo: 'Undo',
+      annotateArrow: 'Arrow Annotation',
+      annotateCircle: 'Circle Annotation',
+      annotateText: 'Text Annotation',
+      annotateMove: 'Move / Select',
+      selectMove: 'Select / Move Annotation',
+      enterText: 'Enter annotation text',
+      cancel: 'Cancel',
+      confirm: 'Confirm',
+      arrow: 'Arrow',
+      circle: 'Circle',
+      textTool: 'Text',
+      moveTool: 'Move',
+      exportBtn: 'Export Comparison',
+      exportHint: 'JPG / PNG · A4 Size · Selectable Resolution',
+      exportSettings: 'Export Settings',
+      standard: 'Standard',
+      hd: 'HD ×2',
+      ultraHd: 'Ultra HD ×4',
+      previewTitle: 'Export Preview',
+      download: 'Download Save',
+      loading: 'Generating...',
+      processing: 'Processing...',
+      noImage: 'Please upload images first',
+      exportDone: 'Export complete, image downloaded',
+      saved: 'Saved',
+    }
+  };
+
+  let currentLang = localStorage.getItem('app-lang') || 'zh';
+  function t(key) {
+    return (I18N[currentLang] && I18N[currentLang][key]) || key;
+  }
+
+  function switchLang(lang) {
+    currentLang = lang;
+    localStorage.setItem('app-lang', lang);
+    // Update lang buttons
+    dom.langZh.classList.toggle('active', lang === 'zh');
+    dom.langJa.classList.toggle('active', lang === 'ja');
+    dom.langEn.classList.toggle('active', lang === 'en');
+    // Update all i18n elements
+    document.querySelectorAll('[data-i18n]').forEach(function(el) {
+      const key = el.dataset.i18n;
+      if (I18N[lang] && I18N[lang][key]) {
+        // Special case: buttons in modal-option have <span> children
+        const span = el.querySelector('span[data-i18n]');
+        if (el.tagName === 'BUTTON') {
+          // Check if this is a composite button
+          const child = el.querySelector('span[data-i18n]');
+          if (child) {
+            child.textContent = I18N[lang][child.dataset.i18n];
+            return;
+          }
+        }
+        el.textContent = I18N[lang][key];
+      }
+    });
+    // Update placeholders
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
+      const key = el.dataset.i18nPlaceholder;
+      if (I18N[lang] && I18N[lang][key]) {
+        el.placeholder = I18N[lang][key];
+      }
+    });
+    // Update tool labels (non-data-i18n elements updated dynamically)
+    updateToolUI();
+    // Update canvas toolbar label if active
+    if (state.activeTool) {
+      const labels = { arrow: t('annotateArrow'), circle: t('annotateCircle'), text: t('annotateText'), move: t('annotateMove') };
+      dom.toolbarLabel.textContent = labels[state.activeTool] || state.activeTool;
+    } else if (state.annotations.length > 0) {
+      dom.toolbarLabel.textContent = t('selectMove');
+    }
+  }
+
+  // Init language switcher
+  switchLang(currentLang);
+  dom.langZh.addEventListener('click', function() { switchLang('zh'); });
+  dom.langJa.addEventListener('click', function() { switchLang('ja'); });
+  dom.langEn.addEventListener('click', function() { switchLang('en'); });
+
+  // ========== Toast ==========
+  let toastTimer;
+  function showToast(msg, duration = 1800) {
+    clearTimeout(toastTimer);
+    dom.toast.textContent = msg;
+    dom.toast.classList.add('show');
+    toastTimer = setTimeout(() => dom.toast.classList.remove('show'), duration);
+  }
+
+  // ========== Loading ==========
+  function showLoading(msg = '处理中...') {
+    dom.loadingText.textContent = msg;
+    dom.loadingOverlay.classList.add('show');
+  }
+  function hideLoading() {
+    dom.loadingOverlay.classList.remove('show');
+  }
+
+  // ========== Canvas 初始化 ==========
+  function initCanvas() {
+    const rect = dom.compareRow.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+    const dpr = window.devicePixelRatio || 1;
+
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+
+    ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    state.canvasWidth = w;
+    state.canvasHeight = h;
+  }
+
+  // ========== Canvas 重绘 ==========
+  function redrawCanvas() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, state.canvasWidth, state.canvasHeight);
+    const anns = state.annotations;
+    for (let i = 0; i < anns.length; i++) {
+      const a = anns[i];
+      const isSelected = (i === state.selectedIndex);
+      ctx.strokeStyle = a.color;
+      ctx.fillStyle = a.color;
+      ctx.lineWidth = isSelected ? 4 : 3;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([]);
+      ctx.font = '16px sans-serif';
+      if (a.type === 'arrow') {
+        drawArrow(ctx, a.x1, a.y1, a.x2, a.y2);
+      } else if (a.type === 'circle') {
+        const r = Math.sqrt((a.x2 - a.x1) ** 2 + (a.y2 - a.y1) ** 2);
+        ctx.beginPath();
+        ctx.arc(a.x1, a.y1, r, 0, 2 * Math.PI);
+        ctx.stroke();
+      } else if (a.type === 'text') {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(a.text, a.x, a.y);
+        ctx.textAlign = 'start';
+        ctx.textBaseline = 'alphabetic';
+      }
+      // 选中高亮：青色虚线外框
+      if (isSelected) {
+        ctx.strokeStyle = '#06B6D4';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 3]);
+        let bx, by, bw, bh;
+        if (a.type === 'arrow') {
+          const pad = 10;
+          bx = Math.min(a.x1, a.x2) - pad;
+          by = Math.min(a.y1, a.y2) - pad;
+          bw = Math.abs(a.x2 - a.x1) + pad * 2;
+          bh = Math.abs(a.y2 - a.y1) + pad * 2;
+        } else if (a.type === 'circle') {
+          const r = Math.sqrt((a.x2 - a.x1) ** 2 + (a.y2 - a.y1) ** 2);
+          const pad = 6;
+          bx = a.x1 - r - pad;
+          by = a.y1 - r - pad;
+          bw = (r + pad) * 2;
+          bh = (r + pad) * 2;
+        } else {
+          const m = ctx.measureText(a.text);
+          const pad = 6;
+          bx = a.x - m.width / 2 - pad;
+          by = a.y - 10 - pad;
+          bw = m.width + pad * 2;
+          bh = 20 + pad * 2;
+        }
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.setLineDash([]);
+      }
+    }
+  }
+
+  function drawArrow(context, x1, y1, x2, y2) {
+    const headLen = 12;
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    context.beginPath();
+    context.moveTo(x1, y1);
+    context.lineTo(x2, y2);
+    context.stroke();
+    context.beginPath();
+    context.moveTo(x2, y2);
+    context.lineTo(
+      x2 - headLen * Math.cos(angle - Math.PI / 6),
+      y2 - headLen * Math.sin(angle - Math.PI / 6)
+    );
+    context.moveTo(x2, y2);
+    context.lineTo(
+      x2 - headLen * Math.cos(angle + Math.PI / 6),
+      y2 - headLen * Math.sin(angle + Math.PI / 6)
+    );
+    context.stroke();
+  }
+
+  // ========== 工具激活/关闭 ==========
+  function activateTool(tool) {
+    if (state.activeTool === tool) {
+      deactivateTool();
+      return;
+    }
+    if (!ctx) initCanvas();
+    const labels = { arrow: t('annotateArrow'), circle: t('annotateCircle'), text: t('annotateText'), move: t('annotateMove') };
+    state.activeTool = tool;
+    state.selectedIndex = -1;
+    state.movingIndex = -1;
+    dom.toolbarLabel.textContent = labels[tool] || tool;
+    dom.canvasOverlay.classList.add('active');
+    dom.textInputOverlay.style.display = 'none';
+    updateToolUI();
+    redrawCanvas();
+  }
+
+  function deactivateTool() {
+    state.activeTool = '';
+    state.drawStart = null;
+    state.movingIndex = -1;
+    // 如果有标注 → 保持 canvas 可见，进入纯移动/选择模式
+    if (state.annotations.length > 0) {
+      dom.toolbarLabel.textContent = t('selectMove');
+      dom.canvasOverlay.classList.add('active');
+    } else {
+      dom.canvasOverlay.classList.remove('active');
+      state.selectedIndex = -1;
+    }
+    dom.textInputOverlay.style.display = 'none';
+    updateToolUI();
+    redrawCanvas();
+  }
+
+  function closeCanvas() {
+    state.activeTool = '';
+    state.drawStart = null;
+    state.movingIndex = -1;
+    state.selectedIndex = -1;
+    dom.canvasOverlay.classList.remove('active');
+    dom.textInputOverlay.style.display = 'none';
+    updateToolUI();
+  }
+
+  function updateToolUI() {
+    const t = state.activeTool;
+    // Arrow
+    dom.arrowBtn.classList.toggle('active', t === 'arrow');
+    dom.arrowLabel.classList.toggle('active', t === 'arrow');
+    // Circle
+    dom.circleBtn.classList.toggle('active', t === 'circle');
+    dom.circleLabel.classList.toggle('active', t === 'circle');
+    // Text
+    dom.textBtn.classList.toggle('active', t === 'text');
+    dom.textLabel.classList.toggle('active', t === 'text');
+    // Move (hand)
+    dom.moveBtn.classList.toggle('active', t === 'move');
+    dom.moveLabel.classList.toggle('active', t === 'move');
+    // SVG 颜色变化
+    const activeColor = '#FFFFFF';
+    const idleColor = '#94A3B8';
+    dom.arrowBtn.querySelector('svg path').setAttribute('stroke', t === 'arrow' ? activeColor : idleColor);
+    dom.circleBtn.querySelector('svg circle').setAttribute('stroke', t === 'circle' ? activeColor : idleColor);
+    dom.textBtn.querySelectorAll('svg path').forEach(p => p.setAttribute('stroke', t === 'text' ? activeColor : idleColor));
+    dom.moveBtn.querySelectorAll('svg path').forEach(p => p.setAttribute('stroke', t === 'move' ? activeColor : idleColor));
+
+    // 手型工具激活时切换 canvas 鼠标样式
+    dom.canvasOverlay.classList.toggle('move-mode', t === 'move');
+  }
+
+  // ========== 图片上传 ==========
+  function triggerUpload(side) {
+    state.currentFileSide = side;
+    if (side === 'left') dom.leftFileInput.click();
+    else dom.rightFileInput.click();
+  }
+
+  function handleFileSelect(e, side) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const dataURL = ev.target.result;
+      if (side === 'left') {
+        state.leftImage = dataURL;
+        dom.leftImg.src = dataURL;
+        dom.leftImg.style.display = 'block';
+        dom.leftPlaceholder.style.display = 'none';
+        dom.leftDelete.style.display = 'flex';
+        dom.leftFrame.classList.add('has-image');
+        // 重置缩放
+        resetZoom('left');
+      } else {
+        state.rightImage = dataURL;
+        dom.rightImg.src = dataURL;
+        dom.rightImg.style.display = 'block';
+        dom.rightPlaceholder.style.display = 'none';
+        dom.rightDelete.style.display = 'flex';
+        dom.rightFrame.classList.add('has-image');
+        // 重置缩放
+        resetZoom('right');
+      }
+    };
+    reader.readAsDataURL(file);
+    // Reset input so same file can be re-selected
+    e.target.value = '';
+  }
+
+  function deleteImage(side, e) {
+    e.stopPropagation();
+    if (side === 'left') {
+      state.leftImage = null;
+      dom.leftImg.style.display = 'none';
+      dom.leftPlaceholder.style.display = '';
+      dom.leftDelete.style.display = 'none';
+      dom.leftFrame.classList.remove('has-image');
+    } else {
+      state.rightImage = null;
+      dom.rightImg.style.display = 'none';
+      dom.rightPlaceholder.style.display = '';
+      dom.rightDelete.style.display = 'none';
+      dom.rightFrame.classList.remove('has-image');
+    }
+    resetZoom(side);
+    // Clear annotations on deleted side
+    state.annotations = [];
+    if (ctx) redrawCanvas();
+  }
+
+  // ========== 图片缩放/平移 ==========
+  const ZOOM_MIN = 0.25, ZOOM_MAX = 5.0, ZOOM_STEP = 0.15;
+
+  function applyImageTransform(side) {
+    const z = side === 'left' ? state.leftZoom : state.rightZoom;
+    const px = side === 'left' ? state.leftPanX : state.rightPanX;
+    const py = side === 'left' ? state.leftPanY : state.rightPanY;
+    const img = side === 'left' ? dom.leftImg : dom.rightImg;
+    const inner = side === 'left' ? dom.leftInner : dom.rightInner;
+    const levelEl = side === 'left' ? dom.leftZoomLevel : dom.rightZoomLevel;
+
+    img.style.transform = `scale(${z}) translate(${px}px, ${py}px)`;
+    levelEl.textContent = Math.round(z * 100) + '%';
+
+    if (z !== 1.0) {
+      inner.classList.add('zoomed');
+      if (z > 1.0) inner.classList.add('pannable');
+      else inner.classList.remove('pannable');
+    } else {
+      inner.classList.remove('zoomed', 'pannable');
+    }
+  }
+
+  function zoomImage(side, factor, centerX, centerY) {
+    const oldZoom = side === 'left' ? state.leftZoom : state.rightZoom;
+    let newZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, oldZoom * factor));
+    if (Math.abs(newZoom - oldZoom) < 0.001) return;
+
+    const inner = side === 'left' ? dom.leftInner : dom.rightInner;
+    const rect = inner.getBoundingClientRect();
+    const cx = centerX != null ? centerX - rect.left : rect.width / 2;
+    const cy = centerY != null ? centerY - rect.top : rect.height / 2;
+
+    // 以指定点为中心缩放：调整 pan 使该点在视觉上保持不变
+    const oldPanX = side === 'left' ? state.leftPanX : state.rightPanX;
+    const oldPanY = side === 'left' ? state.leftPanY : state.rightPanY;
+
+    const newPanX = (oldPanX - cx / oldZoom) * newZoom + cx / newZoom;
+    const newPanY = (oldPanY - cy / oldZoom) * newZoom + cy / newZoom;
+
+    if (side === 'left') {
+      state.leftZoom = newZoom;
+      state.leftPanX = newPanX;
+      state.leftPanY = newPanY;
+    } else {
+      state.rightZoom = newZoom;
+      state.rightPanX = newPanX;
+      state.rightPanY = newPanY;
+    }
+    applyImageTransform(side);
+  }
+
+  function resetZoom(side) {
+    if (side === 'left') {
+      state.leftZoom = 1.0;
+      state.leftPanX = 0;
+      state.leftPanY = 0;
+    } else {
+      state.rightZoom = 1.0;
+      state.rightPanX = 0;
+      state.rightPanY = 0;
+    }
+    applyImageTransform(side);
+  }
+
+  // 缩放按钮事件委托
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.image-zoom-btn');
+    if (!btn) return;
+    e.stopPropagation();
+    const side = btn.dataset.side;
+    const action = btn.dataset.action;
+    if (action === 'zoom-in') zoomImage(side, 1 + ZOOM_STEP);
+    else if (action === 'zoom-out') zoomImage(side, 1 - ZOOM_STEP);
+    else if (action === 'zoom-reset') resetZoom(side);
+  });
+
+  // 滚轮缩放
+  ['left', 'right'].forEach(function(side) {
+    const inner = side === 'left' ? dom.leftInner : dom.rightInner;
+    inner.addEventListener('wheel', function(e) {
+      if (!e.ctrlKey && !e.metaKey) return; // Ctrl+滚轮 = 缩放
+      e.preventDefault();
+      const dir = e.deltaY < 0 ? 1 : -1;
+      zoomImage(side, 1 + dir * ZOOM_STEP, e.clientX, e.clientY);
+    }, { passive: false });
+  });
+
+  // 鼠标拖拽平移（仅在放大时）
+  ['left', 'right'].forEach(function(side) {
+    const inner = side === 'left' ? dom.leftInner : dom.rightInner;
+
+    inner.addEventListener('mousedown', function(e) {
+      const z = side === 'left' ? state.leftZoom : state.rightZoom;
+      if (z <= 1.0) return;
+      if (e.button !== 0) return;
+      // 不拦截缩放按钮的点击
+      if (e.target.closest('.image-zoom-btn, .image-delete')) return;
+      e.preventDefault();
+      state.panningSide = side;
+      state.panStartX = e.clientX;
+      state.panStartY = e.clientY;
+      inner.classList.add('panning');
+    });
+
+    inner.addEventListener('touchstart', function(e) {
+      const z = side === 'left' ? state.leftZoom : state.rightZoom;
+      if (z <= 1.0) return;
+      if (e.touches.length !== 1) return;
+      if (e.target.closest('.image-zoom-btn, .image-delete')) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      state.panningSide = side;
+      state.panStartX = t.clientX;
+      state.panStartY = t.clientY;
+      inner.classList.add('panning');
+    }, { passive: false });
+  });
+
+  // 全局 move/end（拖拽平移可能移出图片区域）
+  document.addEventListener('mousemove', function(e) {
+    if (!state.panningSide) return;
+    const dx = e.clientX - state.panStartX;
+    const dy = e.clientY - state.panStartY;
+    state.panStartX = e.clientX;
+    state.panStartY = e.clientY;
+    if (state.panningSide === 'left') {
+      state.leftPanX += dx / state.leftZoom;
+      state.leftPanY += dy / state.leftZoom;
+    } else {
+      state.rightPanX += dx / state.rightZoom;
+      state.rightPanY += dy / state.rightZoom;
+    }
+    applyImageTransform(state.panningSide);
+  });
+
+  document.addEventListener('touchmove', function(e) {
+    if (!state.panningSide) return;
+    if (e.touches.length !== 1) return;
+    e.preventDefault();
+    const t = e.touches[0];
+    const dx = t.clientX - state.panStartX;
+    const dy = t.clientY - state.panStartY;
+    state.panStartX = t.clientX;
+    state.panStartY = t.clientY;
+    if (state.panningSide === 'left') {
+      state.leftPanX += dx / state.leftZoom;
+      state.leftPanY += dy / state.leftZoom;
+    } else {
+      state.rightPanX += dx / state.rightZoom;
+      state.rightPanY += dy / state.rightZoom;
+    }
+    applyImageTransform(state.panningSide);
+  }, { passive: false });
+
+  document.addEventListener('mouseup', function(e) {
+    if (!state.panningSide) return;
+    const inner = state.panningSide === 'left' ? dom.leftInner : dom.rightInner;
+    inner.classList.remove('panning');
+    state.panningSide = '';
+  });
+
+  document.addEventListener('touchend', function(e) {
+    if (!state.panningSide) return;
+    const inner = state.panningSide === 'left' ? dom.leftInner : dom.rightInner;
+    inner.classList.remove('panning');
+    state.panningSide = '';
+  });
+
+  // ========== 颜色选择 ==========
+  function selectColor(color, dot) {
+    state.activeColor = color;
+    dom.colorGroup.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+    dot.classList.add('active');
+  }
+
+  // ========== 标注命中检测 & 拖动 ==========
+  const HIT_THRESHOLD = 22; // 像素容差
+
+  function distToSegment(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.sqrt((px - x1) ** 2 + (py - y1) ** 2);
+    let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    const nearX = x1 + t * dx;
+    const nearY = y1 + t * dy;
+    return Math.sqrt((px - nearX) ** 2 + (py - nearY) ** 2);
+  }
+
+  function distToCircle(px, py, cx, cy, r) {
+    return Math.abs(Math.sqrt((px - cx) ** 2 + (py - cy) ** 2) - r);
+  }
+
+  function distToPoint(px, py, x, y) {
+    return Math.sqrt((px - x) ** 2 + (py - y) ** 2);
+  }
+
+  function hitTestAnnotation(pos) {
+    let bestIdx = -1;
+    let bestDist = HIT_THRESHOLD;
+    const anns = state.annotations;
+    for (let i = anns.length - 1; i >= 0; i--) {
+      const a = anns[i];
+      let d = Infinity;
+      if (a.type === 'arrow') {
+        // 点到线段距离，或到两端点距离
+        d = Math.min(
+          distToSegment(pos.x, pos.y, a.x1, a.y1, a.x2, a.y2),
+          distToPoint(pos.x, pos.y, a.x1, a.y1),
+          distToPoint(pos.x, pos.y, a.x2, a.y2)
+        );
+      } else if (a.type === 'circle') {
+        const r = Math.sqrt((a.x2 - a.x1) ** 2 + (a.y2 - a.y1) ** 2);
+        d = Math.min(
+          distToCircle(pos.x, pos.y, a.x1, a.y1, r),
+          distToPoint(pos.x, pos.y, a.x1, a.y1) * 1.5 // 靠近圆心也OK
+        );
+      } else if (a.type === 'text') {
+        d = distToPoint(pos.x, pos.y, a.x, a.y);
+      }
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  function getAnnotationAnchor(a) {
+    if (a.type === 'arrow') return { x: (a.x1 + a.x2) / 2, y: (a.y1 + a.y2) / 2 };
+    if (a.type === 'circle') return { x: a.x1, y: a.y1 };
+    return { x: a.x, y: a.y };
+  }
+
+  // ========== Canvas 触摸/鼠标事件 ==========
+  function getEventPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    // touchend/touchcancel 使用 changedTouches，touchstart/touchmove 使用 touches
+    const touchList = e.touches || e.changedTouches;
+    if (touchList && touchList.length > 0) {
+      return { x: touchList[0].clientX - rect.left, y: touchList[0].clientY - rect.top };
+    }
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function onCanvasStart(e) {
+    if (!state.activeTool && state.annotations.length === 0) return;
+    e.preventDefault();
+    const pos = getEventPos(e);
+
+    // 无绘制工具时 = 选择/拖动模式；有工具但命中标注时也优先拖动
+    if (!state.activeTool || state.activeTool === 'move') {
+      const hitIdx = hitTestAnnotation(pos);
+      if (hitIdx >= 0) {
+        state.selectedIndex = hitIdx;
+        state.movingIndex = hitIdx;
+        dom.canvasOverlay.classList.add('dragging');
+        const anchor = getAnnotationAnchor(state.annotations[hitIdx]);
+        state.movingOffsetX = anchor.x - pos.x;
+        state.movingOffsetY = anchor.y - pos.y;
+        state.drawStart = null;
+        redrawCanvas();
+        return;
+      }
+      // 没命中 → 清除选中
+      state.selectedIndex = -1;
+      state.movingIndex = -1;
+      if (!state.activeTool) {
+        redrawCanvas();
+        return;
+      }
+      // move 模式也需要重绘清除高亮
+      if (state.activeTool === 'move') {
+        redrawCanvas();
+        return;
+      }
+    }
+
+    // 有绘制工具时，先做命中检测（拖动优先于绘制）
+    if (state.activeTool && state.activeTool !== 'move') {
+      const hitIdx = hitTestAnnotation(pos);
+      if (hitIdx >= 0) {
+        state.selectedIndex = hitIdx;
+        state.movingIndex = hitIdx;
+        dom.canvasOverlay.classList.add('dragging');
+        const anchor = getAnnotationAnchor(state.annotations[hitIdx]);
+        state.movingOffsetX = anchor.x - pos.x;
+        state.movingOffsetY = anchor.y - pos.y;
+        state.drawStart = null;
+        redrawCanvas();
+        return;
+      }
+    }
+
+    // 绘制模式
+    if (state.activeTool === 'text') {
+      state.drawStart = pos;
+      return;
+    }
+    if (state.activeTool === 'arrow' || state.activeTool === 'circle') {
+      state.selectedIndex = -1;
+      state.movingIndex = -1;
+      state.drawStart = pos;
+    }
+  }
+
+  function onCanvasMove(e) {
+    if (!state.drawStart && state.movingIndex < 0) return;
+    e.preventDefault();
+    const pos = getEventPos(e);
+    if (!ctx) return;
+
+    // 拖动模式
+    if (state.movingIndex >= 0) {
+      const a = state.annotations[state.movingIndex];
+      const dx = pos.x + state.movingOffsetX;
+      const dy = pos.y + state.movingOffsetY;
+      if (a.type === 'arrow') {
+        const cx = (a.x1 + a.x2) / 2;
+        const cy = (a.y1 + a.y2) / 2;
+        const shiftX = dx - cx;
+        const shiftY = dy - cy;
+        a.x1 += shiftX; a.y1 += shiftY;
+        a.x2 += shiftX; a.y2 += shiftY;
+      } else if (a.type === 'circle') {
+        const shiftX = dx - a.x1;
+        const shiftY = dy - a.y1;
+        a.x1 = dx; a.y1 = dy;
+        a.x2 += shiftX; a.y2 += shiftY;
+      } else if (a.type === 'text') {
+        a.x = dx; a.y = dy;
+      }
+      // 更新下一次移动的偏移基准
+      const anchor = getAnnotationAnchor(a);
+      state.movingOffsetX = anchor.x - pos.x;
+      state.movingOffsetY = anchor.y - pos.y;
+      redrawCanvas();
+      return;
+    }
+
+    if (!state.drawStart || !state.activeTool) return;
+
+    redrawCanvas();
+
+    if (state.activeTool === 'text') {
+      // 文字拖放预览：十字线
+      ctx.strokeStyle = state.activeColor;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, pos.y); ctx.lineTo(state.canvasWidth, pos.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pos.x, 0); ctx.lineTo(pos.x, state.canvasHeight);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pos.x - 8, pos.y); ctx.lineTo(pos.x + 8, pos.y);
+      ctx.moveTo(pos.x, pos.y - 8); ctx.lineTo(pos.x, pos.y + 8);
+      ctx.stroke();
+      return;
+    }
+
+    ctx.strokeStyle = state.activeColor;
+    ctx.fillStyle = state.activeColor;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+
+    if (state.activeTool === 'arrow') {
+      drawArrow(ctx, state.drawStart.x, state.drawStart.y, pos.x, pos.y);
+    } else if (state.activeTool === 'circle') {
+      const r = Math.sqrt((pos.x - state.drawStart.x) ** 2 + (pos.y - state.drawStart.y) ** 2);
+      ctx.beginPath();
+      ctx.arc(state.drawStart.x, state.drawStart.y, r, 0, 2 * Math.PI);
+      ctx.stroke();
+    }
+  }
+
+  function onCanvasEnd(e) {
+    // 拖动松手
+    if (state.movingIndex >= 0) {
+      state.movingIndex = -1;
+      dom.canvasOverlay.classList.remove('dragging');
+      redrawCanvas();
+      return;
+    }
+
+    if (!state.drawStart || !state.activeTool) return;
+    e.preventDefault();
+    const pos = getEventPos(e);
+
+    if (state.activeTool === 'text') {
+      // 拖放结束 → 弹出文字输入框
+      state.textTapPoint = pos;
+      state.drawStart = null;
+      dom.textInputOverlay.style.display = 'flex';
+      dom.textAnnotationInput.value = '';
+      setTimeout(() => dom.textAnnotationInput.focus(), 100);
+      redrawCanvas();
+      return;
+    }
+
+    const ann = {
+      type: state.activeTool,
+      color: state.activeColor,
+      x1: state.drawStart.x,
+      y1: state.drawStart.y,
+      x2: pos.x,
+      y2: pos.y
+    };
+    state.drawStart = null;
+    state.annotations.push(ann);
+    state.selectedIndex = state.annotations.length - 1;
+    redrawCanvas();
+  }
+
+  // ========== 文字标注 ==========
+  function confirmText() {
+    const text = dom.textAnnotationInput.value.trim();
+    if (!text || !state.textTapPoint) return;
+    const ann = {
+      type: 'text',
+      color: state.activeColor,
+      x: state.textTapPoint.x,
+      y: state.textTapPoint.y,
+      text
+    };
+    state.annotations.push(ann);
+    state.textTapPoint = null;
+    dom.textInputOverlay.style.display = 'none';
+    dom.textAnnotationInput.value = '';
+    redrawCanvas();
+  }
+
+  function cancelText() {
+    state.textTapPoint = null;
+    dom.textInputOverlay.style.display = 'none';
+    dom.textAnnotationInput.value = '';
+  }
+
+  // ========== 撤销 / 删除选中 ==========
+  function undo() {
+    if (state.selectedIndex >= 0 && state.selectedIndex < state.annotations.length) {
+      state.annotations.splice(state.selectedIndex, 1);
+      state.selectedIndex = -1;
+    } else if (state.annotations.length > 0) {
+      state.annotations.pop();
+    } else {
+      return;
+    }
+    if (state.annotations.length === 0 && !state.activeTool) {
+      closeCanvas();
+    }
+    redrawCanvas();
+  }
+
+  // ========== 导出（基于 DOM 实际布局，所见即所得）==========
+  let _pendingExportBlob = null; // 暂存预览 blob URL
+  let _pendingExportFileName = '';
+
+  function exportImage(scale, quality, onBlobReady) {
+    if (!state.leftImage && !state.rightImage) {
+      showToast(t('noImage'));
+      return;
+    }
+
+    const title = state.title || '双图对比';
+
+    // 1. 获取 compareRow 的实际 DOM 尺寸
+    const compareRect = dom.compareRow.getBoundingClientRect();
+    const cmpW = compareRect.width;
+    const cmpH = compareRect.height;
+
+    // 2. 获取左右 image-inner 在 compareRow 内的实际相对位置
+    const leftInner = dom.leftImg.parentElement;  // .image-inner
+    const rightInner = dom.rightImg.parentElement;
+    const leftInnerRect = leftInner.getBoundingClientRect();
+    const rightInnerRect = rightInner.getBoundingClientRect();
+
+    const leftRelX = leftInnerRect.left - compareRect.left;
+    const leftRelY = leftInnerRect.top - compareRect.top;
+    const leftRelW = leftInnerRect.width;
+    const leftRelH = leftInnerRect.height;
+
+    const rightRelX = rightInnerRect.left - compareRect.left;
+    const rightRelY = rightInnerRect.top - compareRect.top;
+    const rightRelW = rightInnerRect.width;
+    const rightRelH = rightInnerRect.height;
+
+    // 3. 计算图片在 image-inner 内的实际渲染位置（object-fit: contain）
+    function getContainRect(imgEl, containerW, containerH) {
+      if (!imgEl || !imgEl.naturalWidth) return { x: 0, y: 0, w: containerW, h: containerH };
+      const nw = imgEl.naturalWidth;
+      const nh = imgEl.naturalHeight;
+      const scaleW = containerW / nw;
+      const scaleH = containerH / nh;
+      const s = Math.min(scaleW, scaleH);
+      const rw = nw * s;
+      const rh = nh * s;
+      return {
+        x: (containerW - rw) / 2, y: (containerH - rh) / 2,
+        w: rw, h: rh
+      };
+    }
+
+    const leftContain = getContainRect(dom.leftImg, leftRelW, leftRelH);
+    const rightContain = getContainRect(dom.rightImg, rightRelW, rightRelH);
+
+    // 4. 标注坐标映射：canvas 坐标 1:1 对应 compareRow，导出画布等比缩放
+    //    直接用 a.x * exportRatio 即可，不需要分左/右侧做额外计算
+    function mapAnnotationToExport(a, ratio) {
+      if (a.type === 'arrow' || a.type === 'circle') {
+        return {
+          x1: a.x1 * ratio,
+          y1: a.y1 * ratio,
+          x2: a.x2 * ratio,
+          y2: a.y2 * ratio
+        };
+      } else {
+        return {
+          x: a.x * ratio,
+          y: a.y * ratio
+        };
+      }
+    }
+
+    // 5. 构建导出画布（与 compareRow 等比例 + 上方标题区 + 底部留白）
+    const exportRatio = scale;
+    const titleH = Math.round(80 * exportRatio);
+    const contentH = Math.round(cmpH * exportRatio);
+    const bottomPad = Math.round(60 * exportRatio);  // 底部留白
+    const cw = Math.round(cmpW * exportRatio);
+    const ch = titleH + contentH + bottomPad;
+
+    const offscreen = document.createElement('canvas');
+    offscreen.width = cw;
+    offscreen.height = ch;
+    const octx = offscreen.getContext('2d');
+
+    // 白色背景
+    octx.fillStyle = '#FFFFFF';
+    octx.fillRect(0, 0, cw, ch);
+
+    // 标题
+    octx.fillStyle = '#0F172A';
+    octx.font = `bold ${Math.round(28 * exportRatio)}px sans-serif`;
+    octx.textAlign = 'center';
+    octx.fillText(title, cw / 2, Math.round(45 * exportRatio));
+
+    // 分割线
+    octx.strokeStyle = '#E2E8F0';
+    octx.lineWidth = Math.max(1, Math.round(exportRatio));
+    octx.beginPath();
+    octx.moveTo(Math.round(30 * exportRatio), Math.round(62 * exportRatio));
+    octx.lineTo(cw - Math.round(30 * exportRatio), Math.round(62 * exportRatio));
+    octx.stroke();
+
+    // 6. 绘制 compareRow 内容（图片 + 标注）到标题下方
+    octx.save();
+    octx.translate(0, titleH);
+
+    let loaded = 0;
+    const total = (state.leftImage ? 1 : 0) + (state.rightImage ? 1 : 0);
+
+    function drawAllAnnotations() {
+      octx.lineWidth = Math.max(2, Math.round(3 * exportRatio));
+      octx.lineCap = 'round';
+      octx.font = `${Math.round(16 * exportRatio)}px sans-serif`;
+
+      for (const a of state.annotations) {
+        octx.strokeStyle = a.color;
+        octx.fillStyle = a.color;
+        const m = mapAnnotationToExport(a, exportRatio);
+        if (a.type === 'arrow') {
+          drawArrow(octx, m.x1, m.y1, m.x2, m.y2);
+        } else if (a.type === 'circle') {
+          const r = Math.sqrt((m.x2 - m.x1) ** 2 + (m.y2 - m.y1) ** 2);
+          octx.beginPath();
+          octx.arc(m.x1, m.y1, r, 0, 2 * Math.PI);
+          octx.stroke();
+        } else if (a.type === 'text') {
+          octx.textAlign = 'center';
+          octx.textBaseline = 'middle';
+          octx.fillText(a.text, m.x, m.y);
+          octx.textAlign = 'start';
+          octx.textBaseline = 'alphabetic';
+        }
+      }
+    }
+
+    function finalize() {
+      drawAllAnnotations();
+      octx.restore();
+      offscreen.toBlob(function(blob) {
+        hideLoading();
+        const url = URL.createObjectURL(blob);
+        const fileName = `双图对比_${title.replace(/[^\\w\\u4e00-\\u9fa5]/g,'_')}_${Date.now()}.png`;
+        if (onBlobReady) {
+          onBlobReady(url, blob, fileName);
+        } else {
+          // 直接下载（兼容旧逻辑）
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast(t('exportDone'));
+        }
+      }, 'image/png', quality);
+    }
+
+    function drawFrameContent(img, side) {
+      loaded++;
+      const isLeft = side === 'left';
+      const label = isLeft ? (dom.leftLabelInput.value.trim() || '图片 A') : (dom.rightLabelInput.value.trim() || '图片 B');
+      const relX = isLeft ? leftRelX : rightRelX;
+      const relY = isLeft ? leftRelY : rightRelY;
+      const relW = isLeft ? leftRelW : rightRelW;
+      const relH = isLeft ? leftRelH : rightRelH;
+      const contain = isLeft ? leftContain : rightContain;
+      const zoomLevel = isLeft ? state.leftZoom : state.rightZoom;
+      const panX = isLeft ? state.leftPanX : state.rightPanX;
+      const panY = isLeft ? state.leftPanY : state.rightPanY;
+
+      // 标签（在图片上方）
+      octx.fillStyle = '#0F172A';
+      octx.font = `bold ${Math.round(12 * exportRatio)}px sans-serif`;
+      octx.textAlign = 'center';
+      octx.fillText(label, (relX + relW / 2) * exportRatio, (relY - 4) * exportRatio);
+
+      // 图片（contain + 缩放/平移）—— 裁剪至 image-inner 范围，防止放大后溢出遮挡标签
+      octx.save();
+      // 定义裁剪区域 = image-inner 的矩形范围
+      const clipX = relX * exportRatio;
+      const clipY = relY * exportRatio;
+      const clipW = relW * exportRatio;
+      const clipH = relH * exportRatio;
+      octx.beginPath();
+      octx.rect(clipX, clipY, clipW, clipH);
+      octx.clip();
+      // 复刻 CSS transform: scale(z) translate(px, py) with transform-origin: center
+      octx.translate(clipX, clipY);
+      octx.translate(clipW / 2, clipH / 2);
+      octx.scale(zoomLevel, zoomLevel);
+      octx.translate(-clipW / 2, -clipH / 2);
+      octx.translate(panX * exportRatio, panY * exportRatio);
+      octx.drawImage(img, contain.x * exportRatio, contain.y * exportRatio, contain.w * exportRatio, contain.h * exportRatio);
+      octx.restore();
+
+      if (loaded >= total) finalize();
+    }
+
+    if (total === 0) {
+      finalize();
+      return;
+    }
+
+    if (state.leftImage) {
+      const img = new Image();
+      img.onload = () => drawFrameContent(img, 'left');
+      img.src = state.leftImage;
+    }
+    if (state.rightImage) {
+      const img = new Image();
+      img.onload = () => drawFrameContent(img, 'right');
+      img.src = state.rightImage;
+    }
+  }
+
+  // ========== 导出预览流程 ==========
+  function previewExport(scale, quality) {
+    dom.exportModal.classList.remove('show');
+    showLoading(t('loading'));
+    exportImage(scale, quality, function(url, blob, fileName) {
+      // Clean up previous preview blob
+      if (_pendingExportBlob) URL.revokeObjectURL(_pendingExportBlob);
+      _pendingExportBlob = url;
+      _pendingExportFileName = fileName;
+      dom.previewImg.src = url;
+      dom.previewModal.classList.add('show');
+    });
+  }
+
+  // 预览弹窗 — 确认下载
+  dom.previewDownloadBtn.addEventListener('click', function() {
+    if (_pendingExportBlob) {
+      const a = document.createElement('a');
+      a.href = _pendingExportBlob;
+      a.download = _pendingExportFileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(_pendingExportBlob);
+      _pendingExportBlob = null;
+      dom.previewModal.classList.remove('show');
+      showToast(t('exportDone'));
+    }
+  });
+
+  // 预览弹窗 — 取消
+  dom.previewCancelBtn.addEventListener('click', function() {
+    dom.previewModal.classList.remove('show');
+    if (_pendingExportBlob) {
+      URL.revokeObjectURL(_pendingExportBlob);
+      _pendingExportBlob = null;
+    }
+  });
+  dom.previewClose.addEventListener('click', function() {
+    dom.previewCancelBtn.click();
+  });
+  dom.previewModal.addEventListener('click', function(e) {
+    if (e.target === dom.previewModal) dom.previewCancelBtn.click();
+  });
+
+  // 图片框点击
+  dom.leftFrame.addEventListener('click', function(e) {
+    if (e.target === dom.leftDelete) return;
+    if (!state.leftImage) triggerUpload('left');
+  });
+  dom.rightFrame.addEventListener('click', function(e) {
+    if (e.target === dom.rightDelete) return;
+    if (!state.rightImage) triggerUpload('right');
+  });
+
+  // 删除按钮
+  dom.leftDelete.addEventListener('click', function(e) { deleteImage('left', e); });
+  dom.rightDelete.addEventListener('click', function(e) { deleteImage('right', e); });
+
+  // 文件选择
+  dom.leftFileInput.addEventListener('change', function(e) { handleFileSelect(e, 'left'); });
+  dom.rightFileInput.addEventListener('change', function(e) { handleFileSelect(e, 'right'); });
+
+  // 标题输入
+  dom.titleInput.addEventListener('input', function(e) {
+    state.title = e.target.value;
+  });
+
+  // 工具栏点击 - 使用事件委托
+  dom.toolPanel.addEventListener('click', function(e) {
+    const group = e.target.closest('.tool-group');
+    if (!group) return;
+    const tool = group.dataset.tool;
+    if (tool) activateTool(tool);
+  });
+
+  // 颜色选择
+  dom.colorGroup.addEventListener('click', function(e) {
+    const dot = e.target.closest('.color-dot');
+    if (!dot) return;
+    selectColor(dot.dataset.color, dot);
+  });
+
+  // Canvas 触摸事件
+  canvas.addEventListener('touchstart', onCanvasStart, { passive: false });
+  canvas.addEventListener('touchmove', onCanvasMove, { passive: false });
+  canvas.addEventListener('touchend', onCanvasEnd);
+  // 桌面端鼠标事件
+  canvas.addEventListener('mousedown', onCanvasStart);
+  canvas.addEventListener('mousemove', function(e) {
+    // 绘制中 或 拖拽标注中
+    if (!state.drawStart && state.movingIndex < 0) return;
+    e.preventDefault();
+    onCanvasMove(e);
+  });
+  canvas.addEventListener('mouseup', function(e) {
+    // 绘制结束 或 拖拽结束
+    if (!state.drawStart && state.movingIndex < 0) return;
+    e.preventDefault();
+    onCanvasEnd(e);
+  });
+
+  // 工具栏按钮
+  dom.undoBtn.addEventListener('click', undo);
+  dom.closeToolBtn.addEventListener('click', closeCanvas);
+  dom.confirmTextBtn.addEventListener('click', confirmText);
+  dom.cancelTextBtn.addEventListener('click', cancelText);
+  dom.textAnnotationInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') confirmText();
+  });
+
+  // 导出 — 显示分辨率选项
+  dom.exportBtn.addEventListener('click', function() {
+    if (!state.leftImage && !state.rightImage) {
+      showToast(t('noImage'));
+      return;
+    }
+    dom.exportModal.classList.add('show');
+  });
+
+  // 导出选项点击 → 生成预览
+  dom.exportModal.addEventListener('click', function(e) {
+    const opt = e.target.closest('.modal-option');
+    if (!opt) return;
+    const scale = parseInt(opt.dataset.scale);
+    const quality = parseFloat(opt.dataset.quality);
+    previewExport(scale, quality);
+  });
+
+  dom.modalCancel.addEventListener('click', function() {
+    dom.exportModal.classList.remove('show');
+  });
+
+  // 点击弹窗背景关闭
+  dom.exportModal.addEventListener('click', function(e) {
+    if (e.target === dom.exportModal) dom.exportModal.classList.remove('show');
+  });
+
+  // 窗口 resize 时重建 canvas
+  let resizeTimer;
+  window.addEventListener('resize', function() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function() {
+      if (state.activeTool || state.annotations.length > 0) {
+        initCanvas();
+        redrawCanvas();
+      }
+    }, 300);
+  });
+
+  // 全局 mouseup 兜底：防止拖拽标注时鼠标移出画布松手导致卡住
+  document.addEventListener('mouseup', function(e) {
+    if (state.movingIndex >= 0) {
+      state.movingIndex = -1;
+      state.drawStart = null;
+      dom.canvasOverlay.classList.remove('dragging');
+      redrawCanvas();
+    }
+  });
+
+  // 键盘 Delete/Backspace 删除选中标注
+  window.addEventListener('keydown', function(e) {
+    if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedIndex >= 0) {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      undo();
+    }
+  });
+
+  // ========== 初始化 ==========
+  console.log('✅ 双图对比标记助手 网页版已就绪');
+  console.log('   - 点击左侧图片框上传图片 A');
+  console.log('   - 点击右侧图片框上传图片 B');
+  console.log('   - 选择工具（箭头/圆圈/文字）进入标注模式');
+  console.log('   - 在画布上拖拽绘制标注');
+  console.log('   - 完成后点击"导出对比图片"下载 PNG');
+
+})();
+</script>
+
+</body>
+</html>

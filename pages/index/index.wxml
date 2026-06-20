@@ -1,0 +1,170 @@
+<!--
+  双图对比标记助手 - 主页模板
+  设计稿: 390×844, 转换为 750rpx
+-->
+<view class="page-container">
+  <!-- 内容包裹器 -->
+  <scroll-view class="content-wrapper" scroll-y="true" enhanced="true" show-scrollbar="false">
+
+    <!-- 头部区域 -->
+    <view class="header">
+      <text class="app-name">双图对比标记助手</text>
+      <text class="app-desc">上传两张图片进行对比标注</text>
+    </view>
+
+    <!-- 对比说明输入卡片 -->
+    <view class="input-card">
+      <text class="input-label">对比说明</text>
+      <view class="input-field">
+        <input
+          class="title-input"
+          placeholder="请输入对比目的/说明（必填）"
+          placeholder-class="placeholder-text"
+          value="{{title}}"
+          bindinput="onTitleInput"
+          maxlength="50"
+        />
+      </view>
+    </view>
+
+    <!-- 图片对比区 -->
+    <view class="compare-section">
+      <text class="compare-label">图片对比区</text>
+      <view class="compare-row">
+
+        <!-- 左图 -->
+        <view class="image-frame {{selectedImage === 'left' ? 'image-frame-selected' : ''}}" bindtap="onSelectImage" data-side="left">
+          <image
+            wx:if="{{leftImage}}"
+            class="compare-image"
+            src="{{leftImage}}"
+            mode="aspectFit"
+          />
+          <view wx:else class="image-placeholder">
+            <image class="upload-icon" src="/assets/svg/3_20.svg" mode="aspectFit" />
+            <text class="image-label">图片 A</text>
+            <text class="image-hint">点击上传</text>
+          </view>
+        </view>
+
+        <!-- 右图 -->
+        <view class="image-frame {{selectedImage === 'right' ? 'image-frame-selected' : ''}}" bindtap="onSelectImage" data-side="right">
+          <image
+            wx:if="{{rightImage}}"
+            class="compare-image"
+            src="{{rightImage}}"
+            mode="aspectFit"
+          />
+          <view wx:else class="image-placeholder">
+            <image class="upload-icon" src="/assets/svg/3_29.svg" mode="aspectFit" />
+            <text class="image-label">图片 B</text>
+            <text class="image-hint">点击上传</text>
+          </view>
+        </view>
+
+      </view>
+    </view>
+
+    <!-- 标注画布（覆盖在图片区上方，激活工具时显示） -->
+    <view class="canvas-section" wx:if="{{activeTool}}">
+      <view class="canvas-toolbar">
+        <text class="canvas-toolbar-label">{{activeToolLabel}}模式</text>
+        <view class="canvas-toolbar-actions">
+          <view class="canvas-btn" bindtap="onUndo">撤销</view>
+          <view class="canvas-btn canvas-btn-close" bindtap="onCloseTool">×</view>
+        </view>
+      </view>
+      <canvas
+        type="2d"
+        id="annotationCanvas"
+        class="annotation-canvas"
+        bindtouchstart="onCanvasTouchStart"
+        bindtouchmove="onCanvasTouchMove"
+        bindtouchend="onCanvasTouchEnd"
+        disable-scroll="true"
+      />
+      <!-- 文字输入弹层 -->
+      <view class="text-input-overlay" wx:if="{{showTextInput}}">
+        <input
+          class="text-annotation-input"
+          placeholder="输入标注文字"
+          value="{{textAnnotation}}"
+          bindinput="onTextAnnotationInput"
+          bindconfirm="onTextAnnotationConfirm"
+          focus="{{true}}"
+        />
+        <view class="text-input-actions">
+          <view class="canvas-btn" bindtap="onCancelText">取消</view>
+          <view class="canvas-btn canvas-btn-primary" bindtap="onTextAnnotationConfirm">确定</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 工具栏 -->
+    <view class="tool-panel">
+      <!-- 箭头工具 -->
+      <view class="tool-group" bindtap="onSelectTool" data-tool="arrow">
+        <view class="tool-btn {{activeTool === 'arrow' ? 'tool-btn-active' : ''}}">
+          <image class="tool-icon" src="/assets/svg/3_38.svg" mode="aspectFit" />
+        </view>
+        <text class="tool-label {{activeTool === 'arrow' ? 'tool-label-active' : ''}}">箭头</text>
+      </view>
+
+      <!-- 圆圈工具 -->
+      <view class="tool-group" bindtap="onSelectTool" data-tool="circle">
+        <view class="tool-btn {{activeTool === 'circle' ? 'tool-btn-active' : ''}}">
+          <image class="tool-icon" src="/assets/svg/3_45.svg" mode="aspectFit" />
+        </view>
+        <text class="tool-label {{activeTool === 'circle' ? 'tool-label-active' : ''}}">圆圈</text>
+      </view>
+
+      <!-- 文字工具 -->
+      <view class="tool-group" bindtap="onSelectTool" data-tool="text">
+        <view class="tool-btn {{activeTool === 'text' ? 'tool-btn-active' : ''}}">
+          <image class="tool-icon" src="/assets/svg/3_50.svg" mode="aspectFit" />
+        </view>
+        <text class="tool-label {{activeTool === 'text' ? 'tool-label-active' : ''}}">文字</text>
+      </view>
+
+      <!-- 弹性间距 -->
+      <view class="tool-spacer"></view>
+
+      <!-- 颜色选择 -->
+      <view class="color-group">
+        <view
+          class="color-dot {{activeColor === 'red' ? 'color-dot-selected' : ''}}"
+          style="background-color: var(--color-red);"
+          bindtap="onSelectColor"
+          data-color="red"
+        />
+        <view
+          class="color-dot {{activeColor === 'blue' ? 'color-dot-selected' : ''}}"
+          style="background-color: var(--color-blue);"
+          bindtap="onSelectColor"
+          data-color="blue"
+        />
+        <view
+          class="color-dot {{activeColor === 'green' ? 'color-dot-selected' : ''}}"
+          style="background-color: var(--color-green);"
+          bindtap="onSelectColor"
+          data-color="green"
+        />
+        <view
+          class="color-dot {{activeColor === 'yellow' ? 'color-dot-selected' : ''}}"
+          style="background-color: var(--color-yellow);"
+          bindtap="onSelectColor"
+          data-color="yellow"
+        />
+      </view>
+    </view>
+
+    <!-- 导出按钮 -->
+    <view class="export-section">
+      <view class="export-btn" bindtap="onExport">
+        <text class="export-text">导出对比图片</text>
+      </view>
+      <text class="export-hint">支持 JPG / PNG · A4 尺寸 · 可选分辨率</text>
+    </view>
+
+  </scroll-view>
+</view>
